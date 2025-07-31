@@ -95,31 +95,62 @@ export async function getLatestInterviews(
 ): Promise<Interview[] | null> {
     const { userId, limit = 20 } = params;
 
+    // Get the user's own latest interviews (not other users' interviews)
     const interviews = await db
         .collection("interviews")
-        .orderBy("createdAt", "desc")
+        .where("userId", "==", userId)
         .where("finalized", "==", true)
-        .where("userId", "!=", userId)
+        // .orderBy("createdAt", "desc") // Temporarily commented out - requires composite index
         .limit(limit)
         .get();
 
-    return interviews.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-    })) as Interview[];
+    // Sort by createdAt manually after fetching
+    const sortedInterviews = interviews.docs
+        .map((doc) => ({
+            id: doc.id,
+            ...doc.data(),
+        }))
+        .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+    return sortedInterviews as Interview[];
 }
 
 export async function getInterviewsByUserId(
     userId: string
 ): Promise<Interview[] | null> {
-    const interviews = await db
-        .collection("interviews")
-        .where("userId", "==", userId)
-        .orderBy("createdAt", "desc")
-        .get();
+    console.log("=== getInterviewsByUserId DEBUG ===");
+    console.log("Searching for userId:", userId);
+    console.log("UserId type:", typeof userId);
+    console.log("UserId length:", userId?.length);
+    
+    try {
+        const interviews = await db
+            .collection("interviews")
+            .where("userId", "==", userId)
+            // .orderBy("createdAt", "desc") // Temporarily commented out - requires index
+            .get();
 
-    return interviews.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-    })) as Interview[];
+        console.log("Query executed successfully");
+        console.log("Number of documents found:", interviews.docs.length);
+        
+        interviews.docs.forEach((doc, index) => {
+            console.log(`\n--- Document ${index} ---`);
+            console.log("Doc ID:", doc.id);
+            console.log("Doc data:", doc.data());
+            console.log("Doc userId field:", doc.data().userId);
+            console.log("Doc userId type:", typeof doc.data().userId);
+        });
+
+        const result = interviews.docs.map((doc) => ({
+            id: doc.id,
+            ...doc.data(),
+        })) as Interview[];
+        
+        console.log("Final mapped result:", result);
+        return result;
+        
+    } catch (error) {
+        console.error("Error in getInterviewsByUserId:", error);
+        throw error;
+    }
 }
