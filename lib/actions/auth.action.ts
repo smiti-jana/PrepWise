@@ -72,14 +72,31 @@ export async function signIn(params: SignInParams) {
     const { email, idToken } = params;
 
     try {
-        const userRecord = await auth.getUserByEmail(email);
-        if (!userRecord) {
+        // Verify the ID token instead of looking up user by email
+        const decodedToken = await auth.verifyIdToken(idToken);
+        
+        if (!decodedToken) {
             return {
                 success: false,
-                message: "User does not exist. Create an account.",
+                message: "Invalid token. Please try again.",
             };
         }
+
+        // Check if user exists in our database
+        const userDoc = await db.collection('users').doc(decodedToken.uid).get();
+        if (!userDoc.exists) {
+            return {
+                success: false,
+                message: "User does not exist in our database. Please create an account.",
+            };
+        }
+
         await setSessionCookie(idToken);
+        
+        return {
+            success: true,
+            message: "Signed in successfully.",
+        };
     } catch (e: any) {
         console.log(e);
 

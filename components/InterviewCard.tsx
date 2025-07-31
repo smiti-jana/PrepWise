@@ -1,28 +1,35 @@
+"use client";
+
 import dayjs from "dayjs";
 import Link from "next/link";
 import Image from "next/image";
+import { useEffect } from "react";
 
 import { Button } from "./ui/button";
 import DisplayTechIcons from "./DisplayTechIcons";
 
 import { cn, getRandomInterviewCover } from "@/lib/utils";
-import { getFeedbackByInterviewId } from "@/lib/actions/general.action";
 
-const InterviewCard = async ({
+const InterviewCard = ({
                                interviewId,
                                userId,
                                role,
                                type,
                                techstack,
                                createdAt,
-                             }: InterviewCardProps) => {
-  const feedback =
-      userId && interviewId
-          ? await getFeedbackByInterviewId({
-            interviewId,
-            userId,
-          })
-          : null;
+                               feedback,
+                             }: InterviewCardProps & { feedback?: any }) => {
+  // Debug logging
+  useEffect(() => {
+    console.log("InterviewCard props:", {
+      interviewId,
+      userId,
+      role,
+      type,
+      techstack,
+      createdAt
+    });
+  }, [interviewId, userId, role, type, techstack, createdAt]);
 
   const normalizedType = /mix/gi.test(type) ? "Mixed" : type;
 
@@ -91,17 +98,28 @@ const InterviewCard = async ({
           <div className="flex flex-row justify-between">
             <DisplayTechIcons techStack={techstack} />
 
-            <Button className="btn-primary">
+            {interviewId && interviewId !== 'undefined' ? (
               <Link
                   href={
                     feedback
                         ? `/interview/${interviewId}/feedback`
                         : `/interview/${interviewId}`
                   }
+                  onClick={() => {
+                    console.log("Link clicked!");
+                    console.log("Interview ID:", interviewId);
+                    console.log("Target URL:", feedback ? `/interview/${interviewId}/feedback` : `/interview/${interviewId}`);
+                  }}
               >
-                {feedback ? "Check Feedback" : "View Interview"}
+                <Button className="btn-primary">
+                  {feedback ? "Check Feedback" : "View Interview"}
+                </Button>
               </Link>
-            </Button>
+            ) : (
+              <Button className="btn-primary" disabled>
+                Invalid Interview ID (ID: {interviewId || 'undefined'})
+              </Button>
+            )}
           </div>
         </div>
       </div>
